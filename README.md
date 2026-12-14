@@ -1,6 +1,6 @@
 # SnuS
 
-SnuS is a modular Rust runtime with a SQLite-backed key/value kernel, Telegram and console outputs, RistoCloud input, and an HTTP API output module.
+Server modulare per la gestione di bot degli studenti dagli studenti della SnS. Questa repo contiene il codice del server ed espone per adesso un bot telegram @SnuS_testbot e un api disponibile sulla rete WiFi (sarà esposta quando ci sarà un server). Moduli API per python e rust si possono trovare qua dentro ma saranno riorganizzati nella loro repo tra un po.
 
 ## Layout
 
