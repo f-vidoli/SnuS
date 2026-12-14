@@ -1,0 +1,31 @@
+{
+  "name": "py_test",
+  "kind": "input",
+  "runtime": "python",
+  "entries": ["py_test.status", "py_test.ping", "py_test.message"],
+  "on_change": {
+    "py_test.message": "on_message_changed"
+  },
+  "commands": [
+    {
+      "name": "ping",
+      "description": "Ping the Python test module",
+      "usage": "/py_test ping [name]"
+    },
+    {
+      "name": "echo",
+      "description": "Save a message to py_test.message and trigger notifications",
+      "usage": "/py_test echo <text>"
+    },
+    {
+      "name": "status",
+      "description": "Show stored py_test entries",
+      "usage": "/py_test status"
+    }
+  ],
+  "config": {
+    "greeting": "Pong from Python!"
+  },
+  "help": "🐍 py_test (Python Module)\n\nTry out SnuS's Python module runtime:\n• /py_test ping [name] (or /py_test_ping) — say hi & test a response\n• /py_test echo <text> (or /py_test_echo <text>) — save a message & trigger alerts\n• /py_test status (or /py_test_status) — inspect stored entries\n\n🔔 Send /subscribe py_test to receive live updates!",
+  "subscription_start": "🐍 Subscribed to py_test! Send /py_test_echo hello whenever you want to test a live notification."
+}

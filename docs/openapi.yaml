@@ -1,0 +1,292 @@
+openapi: 3.1.0
+info:
+  title: SnuS API
+  version: 1.0.0
+  description: HTTP output module for the SnuS kernel. Binds to the LAN by default. Private entries (`module.name@account`) are scoped to the matching `/whoami` account hash via `X-Account-Hash` or `account_hash`.
+servers:
+  - url: http://localhost:8080
+    description: Local or LAN address
+security:
+  - BearerAuth: []
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: Health check
+      security: []
+      responses:
+        "200":
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, service]
+                properties:
+                  ok:
+                    type: boolean
+                  service:
+                    type: string
+  /v1/modules:
+    get:
+      operationId: listModules
+      summary: List discovered module runtimes
+      responses:
+        "200":
+          description: Module list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Module"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /v1/modules/{module}/commands/{command}:
+    post:
+      operationId: runCommand
+      summary: Run a module command
+      parameters:
+        - name: module
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: command
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommandRequest"
+      responses:
+        "200":
+          description: Command succeeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommandReply"
+        "400":
+          description: Command failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommandReply"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /v1/entries:
+    get:
+      operationId: listEntries
+      summary: List public DB entries and private entries matching X-Account-Hash
+      parameters:
+        - name: prefix
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 200
+        - name: account_hash
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Optional `/whoami` account hash (can also be sent via `X-Account-Hash`).
+      responses:
+        "200":
+          description: Paginated entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntryPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /v1/entries/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Key in `module.name` or `module.name@account` form.
+    get:
+      operationId: getEntry
+      summary: Read one public entry or private entry matching X-Account-Hash
+      responses:
+        "200":
+          description: Entry value
+          content:
+            application/json:
+              schema: {}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: setEntry
+      summary: Write one public entry or private entry matching X-Account-Hash
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetEntryRequest"
+      responses:
+        "200":
+          description: Entry written
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommandReply"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Optional. Enabled when the configured API token environment variable is set.
+  schemas:
+    Command:
+      type: object
+      required: [name, description, usage]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        usage:
+          type: string
+    Module:
+      type: object
+      required: [name, kind, commands, has_notification_renderer]
+      properties:
+        name:
+          type: string
+        kind:
+          type: string
+          enum: [input, output]
+        commands:
+          type: array
+          items:
+            $ref: "#/components/schemas/Command"
+        has_notification_renderer:
+          type: boolean
+    CommandRequest:
+      type: object
+      properties:
+        args:
+          type: array
+          default: []
+          items:
+            type: string
+        account_hash:
+          type: string
+          nullable: true
+    CommandReply:
+      type: object
+      required: [ok, text]
+      properties:
+        ok:
+          type: boolean
+        text:
+          type: string
+        data:
+          nullable: true
+    Entry:
+      type: object
+      required: [key, value]
+      properties:
+        key:
+          type: string
+        value: {}
+    EntryPage:
+      type: object
+      required: [data, offset, limit, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Entry"
+        offset:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 1000
+        total:
+          type: integer
+          minimum: 0
+    SetEntryRequest:
+      type: object
+      required: [value]
+      properties:
+        value: {}
+        source:
+          type: string
+    Problem:
+      type: object
+      required: [type, title, status, detail]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unauthorized:
+      description: Missing or invalid bearer token
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Forbidden:
+      description: Private entry requires a matching `/whoami` account hash
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: Entry not found
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"

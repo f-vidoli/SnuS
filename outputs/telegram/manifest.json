@@ -1,0 +1,20 @@
+{
+  "name": "telegram",
+  "kind": "output",
+  "entries": ["subscriptions.*@*"],
+  "on_change": {
+    "ristocloud.menu": { "handler": "on_module_update", "personalized": false },
+    "py_test.message": { "handler": "on_module_update", "personalized": false }
+  },
+  "commands": [],
+  "config": {
+    "token_env": "TELOXIDE_TOKEN",
+    "token_file": "tokens.json",
+    "token_key": "telegram",
+    "salt_env": "ACCOUNT_SALT",
+    "salt": "snus-server-salt-v1",
+    "subscription_prefix": "subscriptions"
+  },
+  "help": "🤖 SnuS Telegram Bot\n\n💬 Core commands:\n• /start — welcome message & quick guide\n• /help — show this overview\n• /help <module> — see a module's commands\n• /subscriptions — view your active subscriptions\n• /subscribe <module> — turn on module updates\n• /unsubscribe <module> — turn off module updates\n• /whoami — show your private account ID\n\n💡 Run /<module> <command> [args] or pick a shortcut from the / menu.",
+  "subscription_start": "🤖 Telegram updates are active! You'll get alerts right here."
+}

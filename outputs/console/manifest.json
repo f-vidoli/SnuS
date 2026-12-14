@@ -1,0 +1,13 @@
+{
+  "name": "console",
+  "kind": "output",
+  "entries": ["ristocloud.menu", "ristocloud.status"],
+  "on_change": {
+    "ristocloud.menu": "on_any_change",
+    "ristocloud.status": "on_any_change"
+  },
+  "commands": [],
+  "config": {},
+  "help": "🖥️ Console Output\n\nLogs watched RistoCloud updates directly to the server terminal. It runs quietly in the background and has no chat commands.",
+  "subscription_start": "🖥️ Console subscription is active!"
+}

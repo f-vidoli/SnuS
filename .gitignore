@@ -1,0 +1,28 @@
+# Rust build artifacts
+/target/
+
+# Databases & local runtime state
+db.sqlite
+db.sqlite-*
+db.json
+*.sqlite
+*.sqlite-*
+
+# Secrets & tokens
+tokens.json
+/tokens/
+.env
+*.env
+*.pem
+*.key
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local tooling & stray root files
+/.opencode/
+/.tmp/
+/main.rs

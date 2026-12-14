@@ -1,0 +1,23 @@
+{
+  "name": "ristocloud",
+  "kind": "input",
+  "entries": ["ristocloud.menu", "ristocloud.status"],
+  "on_change": {
+    "ristocloud.menu": "on_menu_changed"
+  },
+  "commands": [
+    { "name": "menu", "description": "Show current menu", "usage": "/ristocloud menu" },
+    { "name": "status", "description": "Show last fetch status", "usage": "/ristocloud status" },
+    { "name": "refresh", "description": "Refresh menu now", "usage": "/ristocloud refresh" }
+  ],
+  "config": {
+    "link": "https://mensa-normale.cloud",
+    "link_env": "RISTOCLOUD_LINK",
+    "poll_secs": 1800,
+    "poll_secs_env": "RISTOCLOUD_POLL_SECS",
+    "menu_entry": "ristocloud.menu",
+    "status_entry": "ristocloud.status"
+  },
+  "help": "🍽️ RistoCloud Canteen\n\nCheck today's dishes or refresh the menu anytime:\n• /ristocloud menu (or /ristocloud_menu) — see the current menu\n• /ristocloud status (or /ristocloud_status) — check the last fetch status\n• /ristocloud refresh (or /ristocloud_refresh) — fetch a fresh menu now\n\n🔔 Want automatic menu alerts? Send /subscribe ristocloud!",
+  "subscription_start": "🍽️ You're all set! I'll message you here whenever the RistoCloud menu updates.\n\nWant a peek right now? Try /ristocloud_menu!"
+}

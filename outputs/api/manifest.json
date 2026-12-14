@@ -1,0 +1,16 @@
+{
+  "name": "api",
+  "kind": "output",
+  "entries": [],
+  "on_change": {},
+  "commands": [],
+  "config": {
+    "bind": "0.0.0.0:8080",
+    "bind_env": "SNUS_API_ADDR",
+    "token_env": "SNUS_API_TOKEN",
+    "service_name": "snus-api",
+    "source": "api"
+  },
+  "help": "🌐 HTTP API Output\n\nServes SnuS modules and entries over HTTP (see docs/openapi.yaml). It runs in the background and has no chat commands.",
+  "subscription_start": "🌐 HTTP API subscription is active! You're all set."
+}
