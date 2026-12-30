@@ -1,122 +1,97 @@
-# Module guide
+# Writing modules
 
-## Add a module
-
-Create either `inputs/<name>/` or `outputs/<name>/` with:
-
-1. `manifest.json`
-2. A Rust entrypoint (`<name>.rs`, `module.rs`, `lib.rs`, or `main.rs`) **or** a Python entrypoint (`<name>.py`, `module.py`, or `main.py`)
-
-The `kind` field must be `input` for `inputs/` and `output` for `outputs/`. The module name in the manifest is used by command routing and subscriptions.
-
-Example `outputs/hello/manifest.json`:
-
-```json
-{
-  "name": "hello",
-  "kind": "output",
-  "entries": ["hello.greeting"],
-  "on_change": { "hello.greeting": "on_greeting" },
-  "commands": [],
-  "config": {},
-  "help": "Hello commands:\n/hello greet - say hello",
-  "subscription_start": "Hello subscription active."
-}
-```
-
-Example entrypoint `outputs/hello/hello.rs`:
-
-```rust
-use crate::contracts::ModuleRuntime;
-use crate::kernel::{ChangeEvent, KernelHandle};
-use crate::manifest::Manifest;
-use crate::registry::Registry;
-
-pub fn runtime() -> ModuleRuntime {
-    ModuleRuntime::default()
-}
-
-pub async fn run(
-    handle: KernelHandle,
-    manifest: Manifest,
-    _registry: Registry,
-) -> anyhow::Result<()> {
-    let keys = manifest.on_change.keys().cloned().collect::<Vec<_>>();
-    let mut rx = handle.subscribe(&keys).await;
-    while let Some(event) = rx.recv().await {
-        let _: &ChangeEvent = &event;
-    }
-    Ok(())
-}
-```
-
-Build wiring is generated from the folder tree by `build.rs`; do not add module declarations to `src/main.rs`. Python modules are discovered and launched dynamically at runtime without recompiling the Rust binary.
-
-## Writing a Python module
-
-Python modules import the bundled SDK from `python/snus.py`:
+Create `modules/hello.py` and restart the server.
 
 ```python
-import snus
+from server import Module
 
-mod = snus.Module()
+mod = Module("Says hello")
 
-@mod.command("greet")
-def cmd_greet(ctx):
-    who = ctx.args[0] if ctx.args else "world"
-    ctx.set("hello.greeting", {"who": who})
-    return snus.ok(f"Hello, {who}!", data=ctx.get("hello.greeting"))
-
-@mod.on_change("hello.greeting")
-def on_greeting(event):
-    mod.log(f"greeting updated by {event.source}: {event.new}")
-
-@mod.render_notification
-def render(event, account_hash):
-    return f"Greeting updated: {event.new}"
-
-@mod.task
-def periodic():
-    while not mod.sleep(60):
-        pass
-
-mod.run()
+@mod.default
+def greet(who: str = "world"):
+    return {"reply": f"Hello {who}"}
 ```
 
-Optional manifest fields for Python modules:
+The file must define `mod`. A module that fails to load is logged and skipped. Modules are trusted code: they run inside the server.
 
-- `runtime`: `"python"` (optional; auto-detected when no Rust entrypoint is present)
-- `entrypoint`: relative path to the `.py` file (optional; defaults to `<name>.py`, `module.py`, or `main.py`)
-- `config.python` / `config.python_env` / `SNUS_PYTHON`: custom Python interpreter path (otherwise uses `<module>/.venv/bin/python3`, `.venv/bin/python3`, or `python3`)
+## Functions
 
-## Manifest fields
+- `@mod.command` exposes a function to the site and bot.
+- `@mod.default` does the same, and runs when a user types only the module name.
 
-- `name`: stable module identifier.
-- `kind`: `input` or `output`.
-- `entries`: DB keys owned or used by the module. `*` is allowed only in subscription patterns such as `subscriptions.*@*`.
-- `on_change`: map from key or `key@*` pattern to handler name. Handler config may include `"personalized": true`.
-- `commands`: command metadata for `/help <module>`, Telegram routing, and API discovery. Each entry has `name`, `description`, and `usage`.
-- `config`: module-specific JSON config. Environment variable names belong here too, for example `bind_env` and `token_env` for the API.
-- `help`: text shown by `/help <module>`.
-- `subscription_start`: message sent right after `/subscribe <module>`.
+Parameters become form fields and bot questions. Annotate with `str`, `int`, `float` or `bool`. A parameter with a default is optional. Functions can be `def` or `async def`.
 
-`help` and `subscription_start` are optional. If `help` is missing, it is generated from `commands`.
+## Return values
 
-## Module runtimes
+| Return | Bot shows |
+|---|---|
+| `"text"` | the text |
+| `{"reply": "text"}` | the text |
+| `{"title": "...", "body": "..."}` | title and body |
+| `{"mode": "output-dependent", "outputs": {"telegram": {...}, "site": {...}}}` | the Telegram part |
+| `Ask("question", next_function)` | the question, then sends the answer to `next_function(text)` |
 
-`build.rs` sets `ModuleRuntime.name` and `kind` from the manifest, so entrypoints return `ModuleRuntime::default()`. `ModuleRuntime` supplies:
+`Ask` works in Telegram and on the site. Import it with `from server import Ask`.
 
-- `commands`: executable command handlers keyed by name. User-facing descriptions and usage strings live in the manifest.
-- `render_notification`: optional renderer for change events.
+## State and events
 
-Commands are namespaced: `/ristocloud menu` dispatches to module `ristocloud`, command `menu`.
+```python
+mod.set("lamp.on", True)            # any JSON value
+mod.get("lamp.on", False)
 
-## Telegram notifications
+@mod.on_variable("lamp.on")         # "*" watches everything
+def changed(name, value):
+    mod.publish("Lamp", f"Now {value}")
 
-To receive module updates:
+@mod.on_start
+def setup(): ...
 
-- Send `/subscribe <module>`.
-- The bot stores `<subscription_prefix>.<module>@<hashed-user>`, where `subscription_prefix` comes from the Telegram module config (default key in manifest: `subscriptions`).
-- When a watched key changes, the module updates are rendered and sent to subscribed chats.
+@mod.every(60)                      # seconds
+def tick(): ...
+```
 
-Use `on_change` with `"handler": "on_module_update", "personalized": false` for one shared message. Use `personalized: true` for per-account rendering.
+`publish` adds a feed post, replacing this module's post with the same title, and notifies linked subscribers. Variables are shared by all modules, so prefix names with your module's name. Chains of triggers stop after 5 levels.
+
+## Custom interfaces
+
+```python
+from html import escape
+
+@mod.ui("site")                     # served at /outputs/<module>/
+def page():
+    return f"<h1>{escape(str(mod.get('lamp.on')))}</h1>"
+
+@mod.ui("telegram")                 # used for "/<module>" and other words after it
+async def chat(update, context):
+    await update.message.reply_text("Hi")
+```
+
+A `python-telegram-bot` handler object also works: `mod.ui("telegram")(handler)`. Escape user text in HTML.
+
+## Limits
+
+- Each module has 4 worker threads. Commands time out after 20 seconds, but the thread keeps running until the function returns.
+- Telegram handlers share one event loop: use `await asyncio.sleep`, never `time.sleep`.
+- Custom Telegram handlers do not require login.
+
+## HTML results
+
+Return `{"html": "<b>Hi</b>"}` and the site shows it in that function's box, **replacing** the previous result. Scripts inside it do not run. Escape user text. `publish(..., format="html")` posts HTML, replacing the post with the same title.
+
+## Free text and the caller
+
+`@mod.text` receives everything typed after the module name, as a list of words. Use it for your own syntax; see `modules/reserve`.
+
+`from server import CALLER` then `CALLER.get()` gives the user running a command (`id`, `username`, `admin`), or `None`. Read it in the command itself, not later in a timer.
+
+## Widgets
+
+A widget is a box on the site's home page. Create it in `on_start`, and call `mod.widget` again to replace it.
+
+```python
+@mod.on_start
+def setup():
+    mod.widget("Lamp", "<b>off</b>")
+```
+
+Each module has one widget, visible to every logged-in user. Escape user text. It is rebuilt on restart, so draw it from saved variables.

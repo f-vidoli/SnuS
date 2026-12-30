@@ -1,68 +1,54 @@
-# SνS
+# SnuS (Python)
 
-Server modulare per la gestione di bot degli studenti dagli studenti della SnS. Questa repo contiene il codice del server ed espone per adesso un bot telegram @SnuS_testbot e un api disponibile sulla rete WiFi (sarà esposta quando ci sarà un server). Moduli API per python e rust si possono trovare qua dentro ma saranno riorganizzati nella loro repo tra un po.
+A small server for a community, with a website, a Telegram bot and features written as Python modules.
 
-## Layout
-
-```text
-src/                 core kernel, DB, manifest loader, registry, generated module wiring
-inputs/<module>/     input module manifest and Rust entrypoint
-outputs/<module>/    output module manifest and Rust entrypoint
-docs/                developer documentation
-db.sqlite            SQLite database
-```
-
-Modules are resolved from `inputs/` and `outputs/`. `build.rs` scans those folders and generates declarations for Rust modules, while Python modules (`<name>.py`, `module.py`, or `main.py`) are loaded dynamically at runtime using `python/snus.py`.
-
-Current modules:
-
-- `inputs/ristocloud`: fetches canteen menu data.
-- `outputs/telegram`: Telegram command router and notification delivery.
-- `outputs/console`: logs watched entries.
-- `outputs/api`: HTTP API bound to the LAN/WiFi network.
-
-## Run
+## Start
 
 ```bash
-RUST_LOG=info cargo run
+python -m venv .venv
+. .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python server.py
 ```
 
-Telegram token, salt, and subscription prefix are configured in `outputs/telegram/manifest.json`; environment variable names are configurable there too.
+Open http://localhost:8787. For the bot, create a token with @BotFather and put it in `tokens.json` next to `server.py`: `{"telegram": "your-token"}`. It is optional. Never commit that file. **The first account registered becomes admin**, though an admin can install modules from GitHub.
 
-The API binds to `0.0.0.0:8080` by default. Set a token before exposing it on WiFi:
+Use it only on a trusted network. It has no HTTPS or login rate limit and runs Flask's development server.
 
-```bash
-SNUS_API_TOKEN=choose-a-secret RUST_LOG=info cargo run
-curl http://<host-ip>:8080/v1/health
-curl -H 'Authorization: Bearer choose-a-secret' http://<host-ip>:8080/v1/modules
-```
+## Files
 
-Use `outputs/api/manifest.json` `config.bind` or the `config.bind_env` variable to change the address.
+| Path | What it is |
+|---|---|
+| `server.py` | Web API, storage and module loading |
+| `modules/` | One `name.py` or `name/main.py` per module |
+| `modules/telegram/` | The bot and its texts (`personality.json`) |
+| `modules/site/` | The website module (`static/` holds the pages and `look.json`) |
+| `data/` | Database and session secret, created on first run |
 
-## Telegram commands
+## Customize
 
-- `/start`, `/help`: show help
-- `/help <module>`: show a module's help from its manifest
-- `/whoami`: show your hashed account ID
-- `/subscribe <module>`: subscribe to module notifications
-- `/unsubscribe <module>`: unsubscribe from module notifications
-- `/subscriptions`: list your active subscriptions
-- `/<module> <command> [args...]`: run a module command, for example `/ristocloud menu`
+- **Bot texts:** edit `modules/telegram/personality.json`. Changes apply on the next message. Keep `{placeholders}`.
+- **Site:** edit `modules/site/static/look.json` (name, language code, colors, corner radius, font, footer) and reload. `language` does not translate the page text.
 
-## Privacy, keys, and API clients
+## Using the bot
 
-Keys use `module.name` (public) or `module.name@account` (private). Telegram account IDs are salted SHA-256 hashes of usernames, with chat ID as fallback. The DB does not store usernames. Module help, startup messages, command metadata, and config keys live in each module's `manifest.json`.
+Account and module commands work in private chats. Send `/help` for the list.
 
-The HTTP API shares only public entries unless the caller supplies their `/whoami` hash via `X-Account-Hash` (or `?account_hash=`), which unlocks only their own `@account` entries.
+- `/register NAME PASSWORD` or `/login NAME PASSWORD`
+- `/link CODE` with a code from the site
+- `module` runs the module's default, or shows its functions
+- `module function [values]` runs a function and asks for what is missing (`/` is optional)
+- `/cancel` stops a question or conversation
+- `/subscribe module` sends you the module's new posts
 
-API client modules are included for development:
+## Backup
 
-- Python: `python/snus_api.py` (`from snus_api import SnusClient`)
-- Rust: `src/api_client.rs` (`snus::api_client::{SnusClient, BlockingSnusClient}`)
+Stop the server, then copy `data/`, `modules/`.
 
-## Documentation
+## Not available yet
 
-- `docs/ARCHITECTURE.md`
-- `docs/MODULES.md`
-- `docs/DEVELOPMENT.md`
-- `docs/openapi.yaml`
+Entries, puppet pages, module removal and other admin tools.
+
+## Install modules from GitHub
+
+As admin, paste `https://github.com/owner/repo` (or `.../tree/branch/folder`) into the site. The folder needs a `main.py` defining `mod`. Tick **Replace** to update. Installing runs that code on your server, so install only code you trust. Python dependencies are not installed automatically.

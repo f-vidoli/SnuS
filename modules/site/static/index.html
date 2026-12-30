@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SnuS</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header><strong id="brand">SnuS</strong><nav id="nav" hidden><a href="#home">Home</a><a href="#modules">Modules</a><a href="#account">Account</a></nav></header>
+  <main>
+    <form id="login">
+      <h1>Welcome</h1>
+      <input name="username" placeholder="Username" autocomplete="username" required>
+      <input name="password" type="password" placeholder="Password" autocomplete="current-password" required>
+      <div class="row"><button value="login">Log in</button><button value="register" class="ghost">Register</button></div>
+    </form>
+    <div id="app" hidden>
+      <div data-page="home">
+        <h1>Your feed.</h1>
+        <section id="widget-area" hidden><div id="widgets" class="grid"></div></section>
+        <section><h2>Your subscriptions</h2><div id="mine" class="grid"></div></section>
+        <section><h2>Latest</h2><div id="feed" class="grid"></div></section>
+      </div>
+      <div data-page="modules" hidden>
+        <h1>Modules.</h1>
+        <section><div id="modules" class="grid"></div></section>
+        <form id="install" class="card" hidden>
+          <h2>Install from GitHub</h2>
+          <input name="url" placeholder="https://github.com/owner/repo" required>
+          <label><input type="checkbox" name="replace"> Replace if installed</label>
+          <button>Install</button>
+        </form>
+      </div>
+      <div data-page="module" hidden>
+        <p class="back"><a href="#modules">← Modules</a></p>
+        <h1 id="module-title"></h1>
+        <section id="commands" class="stack"></section>
+      </div>
+      <div data-page="account" hidden>
+        <h1>Account.</h1>
+        <div class="stack">
+          <article class="card"><h3 id="name"></h3><p id="role"></p><button id="logout" class="ghost">Log out</button></article>
+          <article class="card">
+            <h3>Telegram</h3><p id="linked"></p>
+            <div class="row"><button id="link">Copy link command</button><button id="unlink" class="ghost">Unlink</button></div>
+          </article>
+          <article class="card"><h3>Subscriptions</h3><div id="subs"></div></article>
+          <form id="password" class="card">
+            <h3>Change password</h3>
+            <input name="current" type="password" placeholder="Current password" autocomplete="current-password" required>
+            <input name="new" type="password" placeholder="New password" autocomplete="new-password" minlength="6" required>
+            <button>Save</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <p id="message" role="status"></p>
+  </main>
+  <footer></footer>
+  <script src="/app.js"></script>
+</body>
+</html>
