@@ -1,0 +1,5 @@
+{"resources": {
+  "faedo": {"lavatrice": {"destra": {"type": "queue"}, "sinistra": {"type": "queue"}}},
+  "timpano": {"lavatrice": {"destra": {"type": "queue"}}},
+  "aula": {"type": "time", "slot_hours": 1}
+}}

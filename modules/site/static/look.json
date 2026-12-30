@@ -1,0 +1,8 @@
+{
+  "name": "SνS",
+  "language": "en",
+  "colors": { "lime": "#d4f95c", "ink": "#0a0a0a", "paper": "#ffffff" },
+  "radius": "10px",
+  "font": "Inter, ui-sans-serif, system-ui, sans-serif",
+  "footer": ""
+}
